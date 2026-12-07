@@ -1,6 +1,6 @@
 // Linking Discord accounts to characters on the guild roster. Other features use requireCharacter,
 // rosterMember and characterChoices from here rather than reading the store themselves.
-import { OptionType, choices, privateReply, userOf, type Choice, type CommandInput, type Interaction } from '../../core/discord.ts';
+import { OptionType, choices, privateReply, publicReply, userOf, type Choice, type CommandInput, type Interaction } from '../../core/discord.ts';
 import { UserError, type Feature } from '../../core/feature.ts';
 import { OFFICER_PERMISSIONS, isMember, isOfficer } from '../../core/permissions.ts';
 import type { Context } from '../../context.ts';
@@ -37,9 +37,12 @@ async function iam(cmd: CommandInput, userId: string, ctx: Context) {
   const res = await ctx.identity.linkCharacter(userId, member.name, false);
   if (!res.ok) return privateReply(`${member.name} is already linked to someone else. Ask an officer if that's wrong.`);
   if (res.previous === member.name) return privateReply(`You're already linked to ${member.name}.`);
-  return privateReply(res.previous
-    ? `Linked to ${member.name}, replacing ${res.previous}. Anything done as ${res.previous} stays with ${res.previous}.`
-    : `Linked to ${member.name}.`);
+  // Said in the channel, not privately, so a prank link is seen by everyone straight away. <@id> shows the
+  // account's name; publicReply never pings.
+  const linked = `${member.name} is now linked to <@${userId}>`;
+  return publicReply(res.previous
+    ? `${linked}, replacing ${res.previous}. Anything done as ${res.previous} stays with ${res.previous}.`
+    : `${linked}. If that's wrong, ask an officer.`);
 }
 
 async function officerLink(i: Interaction, cmd: CommandInput, ctx: Context) {

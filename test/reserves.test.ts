@@ -57,7 +57,13 @@ describe('opening a raid night', () => {
 describe('linking characters', () => {
   it('links to a roster character and refuses one taken by someone else', async () => {
     const { deps } = makeDeps();
-    expect(content(await run(command('goat-iam', '', { character: 'zet blade' }, { id: 'a' }), deps))).toBe('Linked to Zet Blade.');
+    const linked = await run(command('goat-iam', '', { character: 'zet blade' }, { id: 'a' }), deps);
+    expect(content(linked)).toBe("Zet Blade is now linked to <@a>. If that's wrong, ask an officer.");
+    expect(isPrivate(linked)).toBe(false);
+    expect(content(await run(command('goat-iam', '', { character: 'Evil Zebra' }, { id: 'a' }), deps)))
+      .toBe('Evil Zebra is now linked to <@a>, replacing Zet Blade. Anything done as Zet Blade stays with Zet Blade.');
+    expect(content(await run(command('goat-iam', '', { character: 'Zet Blade' }, { id: 'c' }), deps)))
+      .toBe("Zet Blade is now linked to <@c>. If that's wrong, ask an officer.");
     expect(content(await run(command('goat-iam', '', { character: 'Zet Blade' }, { id: 'b' }), deps)))
       .toBe("Zet Blade is already linked to someone else. Ask an officer if that's wrong.");
     expect(content(await run(command('goat-iam', '', { character: 'Nobody Here' }, { id: 'b' }), deps)))
@@ -70,9 +76,9 @@ describe('linking characters', () => {
       run(command('goat-iam', '', { character }, who), deps).then(content);
     expect(await iam({ id: 'stranger' }, 'Zet Blade')).toBe('Linking a character needs a guild member role. Ask an officer.');
     expect(await identity.getLinkedCharacter('stranger')).toBeNull();
-    expect(await iam({ id: 'pug', roles: ['role-pug'] }, 'Zet Blade')).toBe('Linked to Zet Blade.');
-    expect(await iam({ id: 'goat', roles: ['other', 'role-new-goat'] }, 'Evil Zebra')).toBe('Linked to Evil Zebra.');
-    expect(await iam({ id: 'officer', officer: true }, 'Chieph Beef')).toBe('Linked to Chieph Beef.');
+    expect(await iam({ id: 'pug', roles: ['role-pug'] }, 'Zet Blade')).toBe("Zet Blade is now linked to <@pug>. If that's wrong, ask an officer.");
+    expect(await iam({ id: 'goat', roles: ['other', 'role-new-goat'] }, 'Evil Zebra')).toBe("Evil Zebra is now linked to <@goat>. If that's wrong, ask an officer.");
+    expect(await iam({ id: 'officer', officer: true }, 'Chieph Beef')).toBe("Chieph Beef is now linked to <@officer>. If that's wrong, ask an officer.");
   });
 
   it('lets an officer move a character to another account', async () => {
