@@ -70,7 +70,7 @@ Resources:
           AccessControlAllowCredentials: false
           AccessControlAllowHeaders: { Items: ['*'] }
           AccessControlAllowMethods: { Items: [GET, HEAD] }
-          AccessControlAllowOrigins: { Items: [!Ref AllowedOrigin, 'http://localhost:4321'] }
+          AccessControlAllowOrigins: { Items: [!Ref AllowedOrigin, 'https://www.goatguild.gg', 'http://localhost:4321'] }
           OriginOverride: true
 
   Distribution:

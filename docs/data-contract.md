@@ -79,11 +79,12 @@ item id and use the name it's given.
 ### Reserves
 
 The reserves page (`/raid-team/reserves`) fetches `RESERVES_URL` from `src/data/reserves.ts` in the
-browser on every visit. Today that's `/data/reserves.json`, built from the hand-kept `manualReserves`.
-When GoatBot is live, point `RESERVES_URL` at the bot's file: the `ReservesUrl` output of the GoatBot
-stack, `https://<distribution>.cloudfront.net/reserves.json`. GoatBot serves it from its own S3 bucket
-through CloudFront, with CORS allowing `https://goatguild.gg` and `Cache-Control: max-age=30`. It
-rewrites the whole file after every change; closed lockouts drop out of it.
+browser on load, then every 30 seconds while the tab is visible and whenever it becomes visible again.
+`RESERVES_URL` is GoatBot's file: the `ReservesUrl` output of the GoatBot stack,
+`https://d2vuiljg5wm938.cloudfront.net/reserves.json`. GoatBot serves it from its own S3 bucket through
+CloudFront, with CORS allowing `https://goatguild.gg` and `https://www.goatguild.gg` and
+`Cache-Control: max-age=30`. It rewrites the whole file after every change; closed lockouts drop out of
+it. `/data/reserves.json`, built from the hand-kept `manualReserves`, is the fallback if the bot is down.
 
 The TypeScript types in `src/data/reserves.ts` are the source of truth:
 
