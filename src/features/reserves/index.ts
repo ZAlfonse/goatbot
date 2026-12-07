@@ -33,6 +33,7 @@ const commands = [
         options: [itemOption('One of your reserves')],
       },
       { name: 'mine', description: 'Your reserves for the raids coming up', type: OptionType.Subcommand },
+      { name: 'help', description: 'How reserves work', type: OptionType.Subcommand },
     ],
   },
   {
@@ -88,6 +89,7 @@ export const reserves: Feature = {
         case 'add': return add(cmd, user.id, ctx);
         case 'remove': return remove(cmd, user.id, ctx);
         case 'mine': return mine(user.id, ctx);
+        case 'help': return help(isOfficer(i, ctx.officerRoleId), ctx);
       }
     }
     if (cmd.command === 'reserves') {
@@ -204,6 +206,35 @@ async function mine(userId: string, ctx: Context) {
     sections.push(`**${lockoutLabel(l)}**: ${l.status}, ${used} of ${l.softLimit} used\n${lines.join('\n') || '- Nothing yet'}`);
   }
   return privateReply(`Reserves for ${character}:\n\n${sections.join('\n\n')}\n\nEveryone's: <${reservesPage(ctx)}>`);
+}
+
+function help(officer: boolean, ctx: Context) {
+  const raider = [
+    '**Soft reserves**',
+    'Link your character first with /iam. Reserves go on that character.',
+    '- /sr add: reserve an item. Pick it from the list, or paste an item id or Wowhead link. ' +
+      'If more than one raid night is open, pick one with the raid option.',
+    '- /sr remove: drop one of yours while the raid is still open.',
+    '- /sr mine: what you have reserved for the raids coming up.',
+    '',
+    'Each raid night has a limit per character, set when it opens. Several people can reserve the same item; ' +
+      'they roll for it. Reserving does not improve the roll.',
+    'A hard reserve means an officer has given the item to someone, so nobody else can reserve it. ' +
+      'Once reserves are locked, they are final.',
+    '',
+    `Everyone's reserves: <${reservesPage(ctx)}>`,
+  ];
+  const officerTools = [
+    '',
+    '**Officer tools** (/reserves)',
+    '- open: start taking reserves for a raid night. The time is Eastern, like 2026-12-10 8pm.',
+    '- lock, unlock: stop changes, or take them again.',
+    '- close: the raid is done. Takes it off the site.',
+    '- hard, unhard: give an item to one character outright, or undo it.',
+    "- drop: remove someone's soft reserve.",
+    '- export: soft reserves as CSV for the loot addon.',
+  ];
+  return privateReply([...raider, ...(officer ? officerTools : [])].join('\n'));
 }
 
 // ---------------------------------------------------------------- officer commands

@@ -147,6 +147,20 @@ describe('soft reserves', () => {
   });
 });
 
+describe('help', () => {
+  it('explains reserves privately, and shows officer tools only to officers', async () => {
+    const { deps } = makeDeps();
+    const raider = await run(command('sr', 'help', {}, { id: 'u9' }), deps);
+    expect(isPrivate(raider)).toBe(true);
+    expect(content(raider)).toContain('/sr add');
+    expect(content(raider)).toContain('<https://goatguild.gg/raid-team/reserves>');
+    expect(content(raider)).not.toContain('Officer tools');
+    const officerHelp = await run(command('sr', 'help', {}, officer), deps);
+    expect(content(officerHelp)).toContain('Officer tools');
+    expect(content(officerHelp).length).toBeLessThan(2000);
+  });
+});
+
 describe('hard reserves', () => {
   it('blocks soft reserves on the item from anyone else', async () => {
     const { deps, publisher } = await setup();
