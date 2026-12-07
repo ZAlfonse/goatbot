@@ -10,23 +10,23 @@ goatguild.gg shows who reserved what at `/raid-team/reserves`. More features to 
 
 | Command | What it does |
 |---|---|
-| `/iam <character>` | Link your Discord account to your character. Once per person; every feature uses it. |
-| `/sr add <item> [raid]` | Soft reserve an item. `raid` only matters when more than one night is open. |
-| `/sr remove <item>` | Drop a reserve. |
-| `/sr mine` | Your reserves for the raids coming up. |
+| `/goat-iam <character>` | Link your Discord account to your character. Once per person; every feature uses it. |
+| `/goat-sr add <item> [raid]` | Soft reserve an item. `raid` only matters when more than one night is open. |
+| `/goat-sr remove <item>` | Drop a reserve. |
+| `/goat-sr mine` | Your reserves for the raids coming up. |
 
-**Officers** (`/officer`, `/reserves`). Discord shows these to members with Manage Events; set
+**Officers** (`/goat-officer`, `/goat-reserves`). Discord shows these to members with Manage Events; set
 `OFFICER_ROLE_ID` to limit them to a role.
 
 | Command | What it does |
 |---|---|
-| `/reserves open <raid> <night> <limit>` | Start taking reserves. `night` is Eastern time: `2026-12-10 8pm`. Announced in the channel. |
-| `/reserves lock` / `unlock` | Freeze or reopen reserves. Announced in the channel. |
-| `/reserves close` | Raid's done; takes it off the site. |
-| `/reserves hard <item> <character> <raid> [note]` | Hard reserve. Nobody else can soft reserve it. |
-| `/reserves unhard`, `/reserves drop` | Remove a hard reserve, or someone's soft reserve. |
-| `/reserves export <raid>` | Soft reserves as CSV for the loot addon. |
-| `/officer link <user> <character>` | Fix a character link. Replaces whatever was there. |
+| `/goat-reserves open <raid> <night> <limit>` | Start taking reserves. `night` is Eastern time: `2026-12-10 8pm`. Announced in the channel. |
+| `/goat-reserves lock` / `unlock` | Freeze or reopen reserves. Announced in the channel. |
+| `/goat-reserves close` | Raid's done; takes it off the site. |
+| `/goat-reserves hard <item> <character> <raid> [note]` | Hard reserve. Nobody else can soft reserve it. |
+| `/goat-reserves unhard`, `/goat-reserves drop` | Remove a hard reserve, or someone's soft reserve. |
+| `/goat-reserves export <raid>` | Soft reserves as CSV for the loot addon. |
+| `/goat-officer link <user> <character>` | Fix a character link. Replaces whatever was there. |
 
 Items autocomplete from the raid's loot table on goatguild.gg once it has one. Until then, any item the
 site knows, a typed item id, or a Wowhead link works.

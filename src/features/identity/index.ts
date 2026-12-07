@@ -12,7 +12,7 @@ export const characterOption = (description: string) => ({
 /** The caller's linked character, or a reply telling them to link one. */
 export async function requireCharacter(userId: string, ctx: Context) {
   const character = await ctx.identity.getLinkedCharacter(userId);
-  if (!character) throw new UserError('Link your character first: /iam.');
+  if (!character) throw new UserError('Link your character first: /goat-iam.');
   return character;
 }
 
@@ -57,14 +57,14 @@ export const identity: Feature = {
   name: 'identity',
   commands: [
     {
-      name: 'iam',
+      name: 'goat-iam',
       description: 'Link your Discord account to your character',
       dm_permission: false,
       options: [characterOption('Your character, as it appears on the guild roster')],
     },
     {
       // Officer tools that aren't tied to one feature live here.
-      name: 'officer',
+      name: 'goat-officer',
       description: 'Officer tools',
       dm_permission: false,
       default_member_permissions: OFFICER_PERMISSIONS,
@@ -83,8 +83,8 @@ export const identity: Feature = {
   async command(i, cmd, ctx) {
     const user = userOf(i);
     if (!user) return privateReply('Run this in the guild server.');
-    if (cmd.command === 'iam') return iam(cmd, user.id, ctx);
-    if (cmd.command === 'officer') {
+    if (cmd.command === 'goat-iam') return iam(cmd, user.id, ctx);
+    if (cmd.command === 'goat-officer') {
       if (!isOfficer(i, ctx.officerRoleId)) return privateReply('That one is for officers.');
       if (cmd.sub === 'link') return officerLink(i, cmd, ctx);
     }

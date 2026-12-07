@@ -53,9 +53,9 @@ describe('features', () => {
   it('register unique commands that Discord will accept', async () => {
     const { allCommands } = await import('../src/features/index.ts');
     const cmds = allCommands();
-    expect(cmds.map(c => c.name).sort()).toEqual(['iam', 'officer', 'reserves', 'sr']);
+    expect(cmds.map(c => c.name).sort()).toEqual(['goat-iam', 'goat-officer', 'goat-reserves', 'goat-sr']);
     for (const c of cmds) {
-      expect(c.name).toMatch(/^[a-z-]{1,32}$/);
+      expect(c.name).toMatch(/^goat-[a-z-]{1,27}$/); // goat- prefix: docs/architecture.md
       expect(c.description.length).toBeLessThanOrEqual(100);
       expect(c.description).not.toMatch(/!/);
     }

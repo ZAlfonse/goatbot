@@ -11,7 +11,7 @@ Parameters:
   OfficerRoleId:
     Type: String
     Default: ''
-    Description: Discord role id allowed to run /reserves. Empty means anyone with Manage Events.
+    Description: Discord role id allowed to run /goat-reserves. Empty means anyone with Manage Events.
   SiteUrl:
     Type: String
     Default: https://goatguild.gg

@@ -33,8 +33,8 @@ src/
     time.ts           Eastern-time parsing and formatting
   features/
     index.ts          the list of features
-    identity/         /iam, /officer link: Discord account <-> character. Other features use its helpers.
-    reserves/         /sr, /reserves: loot reserves, reserves.json, CSV exports
+    identity/         /goat-iam, /goat-officer link: Discord account <-> character. Other features use its helpers.
+    reserves/         /goat-sr, /goat-reserves: loot reserves, reserves.json, CSV exports
 ```
 
 ## Adding a feature
@@ -53,9 +53,12 @@ src/
 
 ## Conventions
 
-**Commands.** One top-level command per feature for raiders, one for its officer tools
-(`/sr` + `/reserves`). Cross-feature officer tools go under `/officer`. Discord allows 100 guild
-commands, so there's room, but fewer top-level names are easier to remember.
+**Commands.** Every top-level command starts with `goat-`, so typing `/goat` in Discord lists all of
+GoatBot's commands and none collide with another bot's. Each stays top-level rather than nesting under one
+`/goatbot` command: Discord can only hide whole top-level commands from non-officers, and it allows just
+two levels below a command (group, subcommand). One command per feature for raiders, one for its officer
+tools (`/goat-sr` + `/goat-reserves`). Cross-feature officer tools go under `/goat-officer`. Discord allows
+100 guild commands, so there's room, but fewer top-level names are easier to remember.
 
 **DynamoDB keys.** One table, generic `PK`/`SK` string keys. Each feature owns its prefixes:
 

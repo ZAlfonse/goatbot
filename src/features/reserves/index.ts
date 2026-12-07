@@ -1,4 +1,4 @@
-// Loot reserves: /sr for raiders, /reserves for officers. Replies follow the voice in CLAUDE.md.
+// Loot reserves: /goat-sr for raiders, /goat-reserves for officers. Replies follow the voice in CLAUDE.md.
 import { OptionType, choices, privateReply, publicReply, userOf, type Choice, type CommandInput } from '../../core/discord.ts';
 import { UserError, type Feature } from '../../core/feature.ts';
 import { OFFICER_PERMISSIONS, isOfficer } from '../../core/permissions.ts';
@@ -20,7 +20,7 @@ const itemOption = (description: string) => ({
 
 const commands = [
   {
-    name: 'sr',
+    name: 'goat-sr',
     description: 'Soft reserves for raid loot',
     dm_permission: false,
     options: [
@@ -37,7 +37,7 @@ const commands = [
     ],
   },
   {
-    name: 'reserves',
+    name: 'goat-reserves',
     description: 'Officer tools for raid reserves',
     dm_permission: false,
     default_member_permissions: OFFICER_PERMISSIONS,
@@ -84,7 +84,7 @@ export const reserves: Feature = {
   async command(i, cmd, ctx) {
     const user = userOf(i);
     if (!user) return privateReply('Run this in the guild server.');
-    if (cmd.command === 'sr') {
+    if (cmd.command === 'goat-sr') {
       switch (cmd.sub) {
         case 'add': return add(cmd, user.id, ctx);
         case 'remove': return remove(cmd, user.id, ctx);
@@ -92,7 +92,7 @@ export const reserves: Feature = {
         case 'help': return help(isOfficer(i, ctx.officerRoleId), ctx);
       }
     }
-    if (cmd.command === 'reserves') {
+    if (cmd.command === 'goat-reserves') {
       if (!isOfficer(i, ctx.officerRoleId)) return privateReply('That one is for officers.');
       switch (cmd.sub) {
         case 'open': return open(cmd, ctx);
@@ -112,9 +112,9 @@ export const reserves: Feature = {
     const query = (cmd.focused ? cmd.string(cmd.focused) ?? '' : '').trim().toLowerCase();
     switch (cmd.focused) {
       case 'character': return choices(await characterChoices(query, ctx));
-      case 'raid': return choices(await lockoutChoices(query, ctx, cmd.command === 'sr' ? ['open'] : ['open', 'locked']));
+      case 'raid': return choices(await lockoutChoices(query, ctx, cmd.command === 'goat-sr' ? ['open'] : ['open', 'locked']));
       case 'item': {
-        if (cmd.command === 'sr' && cmd.sub === 'remove') return choices(await myReserveChoices(query, userOf(i)?.id ?? '', ctx));
+        if (cmd.command === 'goat-sr' && cmd.sub === 'remove') return choices(await myReserveChoices(query, userOf(i)?.id ?? '', ctx));
         if (cmd.sub === 'unhard') return choices(await reserveChoices(query, cmd.string('raid'), r => r.type === 'hard', ctx));
         if (cmd.sub === 'drop') {
           const who = cmd.string('character');
@@ -145,7 +145,7 @@ async function add(cmd: CommandInput, userId: string, ctx: Context) {
   const mineNow = current.filter(r => r.type === 'soft' && r.character === character);
   if (mineNow.some(r => r.itemId === item.id)) throw new UserError(`You already have ${item.name} reserved.`);
   if (mineNow.length >= lockout.softLimit) {
-    throw new UserError(`You've used ${mineNow.length} of ${lockout.softLimit}. Drop one first with /sr remove.`);
+    throw new UserError(`You've used ${mineNow.length} of ${lockout.softLimit}. Drop one first with /goat-sr remove.`);
   }
 
   const added = await ctx.reserves.addReserve({
@@ -211,11 +211,11 @@ async function mine(userId: string, ctx: Context) {
 function help(officer: boolean, ctx: Context) {
   const raider = [
     '**Soft reserves**',
-    'Link your character first with /iam. Reserves go on that character.',
-    '- /sr add: reserve an item. Pick it from the list, or paste an item id or Wowhead link. ' +
+    'Link your character first with /goat-iam. Reserves go on that character.',
+    '- /goat-sr add: reserve an item. Pick it from the list, or paste an item id or Wowhead link. ' +
       'If more than one raid night is open, pick one with the raid option.',
-    '- /sr remove: drop one of yours while the raid is still open.',
-    '- /sr mine: what you have reserved for the raids coming up.',
+    '- /goat-sr remove: drop one of yours while the raid is still open.',
+    '- /goat-sr mine: what you have reserved for the raids coming up.',
     '',
     'Each raid night has a limit per character, set when it opens. Several people can reserve the same item; ' +
       'they roll for it. Reserving does not improve the roll.',
@@ -226,7 +226,7 @@ function help(officer: boolean, ctx: Context) {
   ];
   const officerTools = [
     '',
-    '**Officer tools** (/reserves)',
+    '**Officer tools** (/goat-reserves)',
     '- open: start taking reserves for a raid night. The time is Eastern, like 2026-12-10 8pm.',
     '- lock, unlock: stop changes, or take them again.',
     '- close: the raid is done. Takes it off the site.',
@@ -255,7 +255,7 @@ async function open(cmd: CommandInput, ctx: Context) {
   const note = await publish(ctx);
   return publicReply(
     `${raidName(raid)} is taking soft reserves for ${formatRaidNight(lockout.raidNight!)}. ` +
-    `${plural(limit, 'reserve')} each. Use /sr add.\n<${reservesPage(ctx)}>${note}`,
+    `${plural(limit, 'reserve')} each. Use /goat-sr add.\n<${reservesPage(ctx)}>${note}`,
   );
 }
 
@@ -275,7 +275,7 @@ async function hard(cmd: CommandInput, officerId: string, ctx: Context) {
   const item = await resolveItem(cmd.string('item'), lockout.raid, ctx);
   const current = await ctx.reserves.listReserves(lockout.id);
   const existing = current.find(r => r.type === 'hard' && r.itemId === item.id);
-  if (existing) throw new UserError(`${item.name} is already hard reserved for ${existing.character}. Use /reserves unhard first.`);
+  if (existing) throw new UserError(`${item.name} is already hard reserved for ${existing.character}. Use /goat-reserves unhard first.`);
 
   const note = cmd.string('note')?.trim();
   await ctx.reserves.addReserve({
@@ -286,7 +286,7 @@ async function hard(cmd: CommandInput, officerId: string, ctx: Context) {
   const soft = current.filter(r => r.type === 'soft' && r.itemId === item.id).map(r => r.character);
   return privateReply(
     `Hard reserved ${item.name} for ${member.name}.` +
-    (soft.length ? ` Still soft reserved by ${soft.join(', ')}; use /reserves drop if they should pick again.` : '') + published,
+    (soft.length ? ` Still soft reserved by ${soft.join(', ')}; use /goat-reserves drop if they should pick again.` : '') + published,
   );
 }
 

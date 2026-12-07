@@ -56,7 +56,7 @@ const clip = (s: string) => (s.length > 2000 ? s.slice(0, 1990) + '\n...' : s);
 /** The subcommand that was run and its options as a flat map. */
 export function readCommand(i: Interaction) {
   const sub = i.data?.options?.find(o => o.type === OptionType.Subcommand);
-  // Commands without subcommands (/iam) carry their options at the top level.
+  // Commands without subcommands (/goat-iam) carry their options at the top level.
   const opts = sub ? sub.options ?? [] : i.data?.options ?? [];
   const values = new Map(opts.map(o => [o.name, o.value]));
   return {

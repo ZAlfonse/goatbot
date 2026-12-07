@@ -118,7 +118,7 @@ rendered.
 
 ### Loot addon exports
 
-`/reserves export` writes `reserves/exports/<lockout id>.csv` in the same bucket: soft reserves in
+`/goat-reserves export` writes `reserves/exports/<lockout id>.csv` in the same bucket: soft reserves in
 softres.it's column layout (`Item,ItemId,From,Name,Class,Spec,Note,Plus,Date`). The site doesn't read it.
 
 Names, notes, and item names from the bot are user input. The page renders them as text, never HTML.

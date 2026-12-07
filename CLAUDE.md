@@ -29,9 +29,9 @@ posting unprompted).
   `core/router.ts` sends the interaction to the feature that owns the command. Discord wants an answer
   within 3 seconds; keep handlers to a few store calls and one publish.
 - `src/core/`: shared plumbing. Nothing in it knows about a specific feature.
-- `src/features/identity/`: `/iam` and `/officer link`. Other features get the caller's character with
+- `src/features/identity/`: `/goat-iam` and `/goat-officer link`. Other features get the caller's character with
   `requireCharacter` rather than reading the store.
-- `src/features/reserves/`: `/sr` and `/reserves`, `reserves.json`, CSV exports.
+- `src/features/reserves/`: `/goat-sr` and `/goat-reserves`, `reserves.json`, CSV exports.
 - `template.yaml`: AWS SAM stack (Lambda, DynamoDB, S3, CloudFront). `.github/workflows/deploy.yml`
   deploys it on every push to main, like the site, and re-registers the slash commands.
 
@@ -75,7 +75,7 @@ to oversell itself. The occasional deadpan line is welcome; one per message at m
 | Instead of | Write |
 |---|---|
 | ✅ Success! You reserved Felstriker! | Reserved Felstriker for Hyjal Summit, Thu, Dec 10. 1 of 2 used. |
-| ❌ Oops! You've hit your limit! | You've used 2 of 2. Drop one first with /sr remove. |
+| ❌ Oops! You've hit your limit! | You've used 2 of 2. Drop one first with /goat-sr remove. |
 | 🔒 RESERVES ARE NOW LOCKED! | Reserves for Hyjal Summit, Thu, Dec 10 are locked. |
 | Uh oh, something broke 😬 | Something went wrong on our end. Try again in a minute. |
 
