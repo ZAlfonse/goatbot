@@ -1,0 +1,74 @@
+name: Deploy
+
+# Like goatguild.gg: every push to main deploys. Tests and the build run first; nothing deploys if they fail.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['*.md', 'docs/**', 'LICENSE', '.gitignore']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      # Until the AWS keys and Discord public key are set (README > Setup), stop here without failing.
+      - name: Check configuration
+        id: config
+        env:
+          AWS_KEY: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          DISCORD_PUBLIC_KEY: ${{ vars.DISCORD_PUBLIC_KEY }}
+        run: |
+          if [ -z "$AWS_KEY" ] || [ -z "$DISCORD_PUBLIC_KEY" ]; then
+            echo "::notice::Not deploying: set the AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY secrets and the DISCORD_PUBLIC_KEY variable (README > Setup)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: aws-actions/setup-sam@v2
+        if: steps.config.outputs.ready == 'true'
+        with:
+          use-installer: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.config.outputs.ready == 'true'
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Deploy stack
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          sam deploy \
+            --parameter-overrides \
+              DiscordPublicKey=${{ vars.DISCORD_PUBLIC_KEY }} \
+              OfficerRoleId=${{ vars.OFFICER_ROLE_ID }}
+
+      - name: Show endpoints
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          aws cloudformation describe-stacks --stack-name goatbot \
+            --query "Stacks[0].Outputs[].[OutputKey,OutputValue]" --output text | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Idempotent: re-sends every feature's command definitions.
+      - name: Register slash commands
+        if: steps.config.outputs.ready == 'true' && vars.DISCORD_APP_ID != '' && vars.DISCORD_GUILD_ID != ''
+        env:
+          DISCORD_APP_ID: ${{ vars.DISCORD_APP_ID }}
+          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: npm run register
