@@ -10,6 +10,7 @@ goatguild.gg shows who reserved what at `/raid-team/reserves`. More features to 
 
 | Command | What it does |
 |---|---|
+| `/goat help` | Everything GoatBot can do. Officers also see the officer commands. |
 | `/goat-iam <character>` | Link your Discord account to your character. Once per person; every feature uses it. |
 | `/goat-sr add <item> [raid]` | Soft reserve an item. `raid` only matters when more than one night is open. |
 | `/goat-sr remove <item>` | Drop a reserve. |

@@ -161,6 +161,23 @@ describe('help', () => {
   });
 });
 
+describe('/goat help', () => {
+  it('lists every command, with officer commands only for officers', async () => {
+    const { deps } = makeDeps();
+    const raider = content(await run(command('goat', 'help', {}, { id: 'u9' }), deps));
+    expect(raider).toContain('**/goat-iam**: Link your Discord account to your character');
+    expect(raider).toContain('**/goat-sr**: Soft reserves for raid loot\n- add: Soft reserve an item');
+    expect(raider).not.toContain('/goat-reserves');
+    expect(raider).not.toContain('/goat-officer');
+    expect(raider).not.toContain('**/goat**');
+    const officerHelp = content(await run(command('goat', 'help', {}, officer), deps));
+    expect(officerHelp).toContain('**Officers**');
+    expect(officerHelp).toContain('- lock: Stop changes; reserves are final');
+    expect(officerHelp).toContain('**/goat-officer**');
+    expect(officerHelp.length).toBeLessThan(2000);
+  });
+});
+
 describe('hard reserves', () => {
   it('blocks soft reserves on the item from anyone else', async () => {
     const { deps, publisher } = await setup();

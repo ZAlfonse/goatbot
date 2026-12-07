@@ -32,6 +32,7 @@ posting unprompted).
 - `src/features/identity/`: `/goat-iam` and `/goat-officer link`. Other features get the caller's character with
   `requireCharacter` rather than reading the store.
 - `src/features/reserves/`: `/goat-sr` and `/goat-reserves`, `reserves.json`, CSV exports.
+- `src/features/help/`: `/goat help`, built from every other feature's command definitions.
 - `template.yaml`: AWS SAM stack (Lambda, DynamoDB, S3, CloudFront). `.github/workflows/deploy.yml`
   deploys it on every push to main, like the site, and re-registers the slash commands.
 

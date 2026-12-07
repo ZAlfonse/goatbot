@@ -35,12 +35,14 @@ src/
     index.ts          the list of features
     identity/         /goat-iam, /goat-officer link: Discord account <-> character. Other features use its helpers.
     reserves/         /goat-sr, /goat-reserves: loot reserves, reserves.json, CSV exports
+    help/             /goat help: lists every other feature's commands from their definitions
 ```
 
 ## Adding a feature
 
 1. Make `src/features/<name>/index.ts` exporting a `Feature`: its command definitions, a `command`
-   handler, and `autocomplete` if any option autocompletes. Add it to `src/features/index.ts`.
+   handler, and `autocomplete` if any option autocompletes. Add it to `described` in
+   `src/features/index.ts`.
 2. If it stores anything, add `src/features/<name>/store.ts` with an interface, a memory version for
    tests, and a DynamoDB version. Claim its key prefixes in the table below. Add the store to `Context`.
 3. If it publishes files, put them under `<name>/` in the bucket and document any the site reads in
@@ -49,12 +51,13 @@ src/
    `isOfficer` from `core/permissions.ts`, plus `default_member_permissions: OFFICER_PERMISSIONS` on
    the command so Discord hides it from everyone else.
 5. Tests go through `run()` in `test/helpers.ts`, the same router Discord hits.
-6. New commands register on the next deploy.
+6. New commands register on the next deploy, and `/goat help` lists them from their definitions, so
+   write command and subcommand descriptions a raider would understand on their own.
 
 ## Conventions
 
 **Commands.** Every top-level command starts with `goat-`, so typing `/goat` in Discord lists all of
-GoatBot's commands and none collide with another bot's. Each stays top-level rather than nesting under one
+GoatBot's commands and none collide with another bot's. `/goat` itself is only `/goat help`. Each stays top-level rather than nesting under one
 `/goatbot` command: Discord can only hide whole top-level commands from non-officers, and it allows just
 two levels below a command (group, subcommand). One command per feature for raiders, one for its officer
 tools (`/goat-sr` + `/goat-reserves`). Cross-feature officer tools go under `/goat-officer`. Discord allows
