@@ -20,7 +20,7 @@ export const items: SiteItem[] = [
   { id: 11684, name: 'Ironfoe', quality: 'EPIC', ilvl: 60, icon: 'inv_hammer_04' },
 ];
 
-export function makeDeps(opts: { raids?: SiteRaid[]; officerRoleId?: string | null } = {}) {
+export function makeDeps(opts: { raids?: SiteRaid[]; officerRoleId?: string | null; memberRoleIds?: string[] } = {}) {
   const identity = new MemoryIdentityStore();
   const reserves = new MemoryReservesStore();
   const publisher = new MemoryPublisher();
@@ -39,6 +39,7 @@ export function makeDeps(opts: { raids?: SiteRaid[]; officerRoleId?: string | nu
       ],
     }),
     officerRoleId: opts.officerRoleId ?? null,
+    memberRoleIds: opts.memberRoleIds ?? [],
     siteUrl: 'https://goatguild.gg',
     now: () => {
       clock = new Date(clock.getTime() + 60_000);

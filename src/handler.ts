@@ -39,6 +39,7 @@ function productionContext(): Context {
       identity: new DynamoIdentityStore(table),
       reserves: new DynamoReservesStore(table),
       officerRoleId: process.env.OFFICER_ROLE_ID || null,
+      memberRoleIds: (process.env.MEMBER_ROLE_IDS ?? '').split(',').map(s => s.trim()).filter(Boolean),
       siteUrl: env('SITE_URL'),
       now: () => new Date(),
     };

@@ -11,6 +11,7 @@ export interface Context {
   identity: IdentityStore;
   reserves: ReservesStore;
   officerRoleId: string | null;
+  memberRoleIds: string[]; // roles allowed to link a character; empty means everyone
   siteUrl: string; // https://goatguild.gg
   now: () => Date;
 }

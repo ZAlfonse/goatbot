@@ -12,4 +12,14 @@ export function isOfficer(i: Interaction, officerRoleId: string | null) {
   return (perms & MANAGE_EVENTS) !== 0n;
 }
 
+/**
+ * Guild members: anyone holding one of the configured member roles (new-goat, pug and the ranks above),
+ * plus officers. With no roles configured, everyone in the server counts.
+ */
+export function isMember(i: Interaction, memberRoleIds: readonly string[], officerRoleId: string | null) {
+  if (memberRoleIds.length === 0 || isOfficer(i, officerRoleId)) return true;
+  const roles = i.member?.roles ?? [];
+  return memberRoleIds.some(id => roles.includes(id));
+}
+
 export const OFFICER_PERMISSIONS = String(MANAGE_EVENTS);

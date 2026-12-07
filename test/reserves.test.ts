@@ -64,6 +64,17 @@ describe('linking characters', () => {
       .toBe("Nobody Here isn't on the guild roster. The roster syncs hourly.");
   });
 
+  it('only lets guild members link when member roles are configured', async () => {
+    const { deps, identity } = makeDeps({ memberRoleIds: ['role-new-goat', 'role-pug'] });
+    const iam = (who: { id: string; roles?: string[]; officer?: boolean }, character: string) =>
+      run(command('goat-iam', '', { character }, who), deps).then(content);
+    expect(await iam({ id: 'stranger' }, 'Zet Blade')).toBe('Linking a character needs a guild member role. Ask an officer.');
+    expect(await identity.getLinkedCharacter('stranger')).toBeNull();
+    expect(await iam({ id: 'pug', roles: ['role-pug'] }, 'Zet Blade')).toBe('Linked to Zet Blade.');
+    expect(await iam({ id: 'goat', roles: ['other', 'role-new-goat'] }, 'Evil Zebra')).toBe('Linked to Evil Zebra.');
+    expect(await iam({ id: 'officer', officer: true }, 'Chieph Beef')).toBe('Linked to Chieph Beef.');
+  });
+
   it('lets an officer move a character to another account', async () => {
     const { deps, identity } = makeDeps();
     await run(command('goat-iam', '', { character: 'Zet Blade' }, { id: 'a' }), deps);

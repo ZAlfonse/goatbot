@@ -56,7 +56,8 @@ jobs:
           sam deploy \
             --parameter-overrides \
               DiscordPublicKey=${{ vars.DISCORD_PUBLIC_KEY }} \
-              OfficerRoleId=${{ vars.OFFICER_ROLE_ID }}
+              OfficerRoleId=${{ vars.OFFICER_ROLE_ID }} \
+              "MemberRoleIds=${{ vars.MEMBER_ROLE_IDS }}"
 
       - name: Show endpoints
         if: steps.config.outputs.ready == 'true'

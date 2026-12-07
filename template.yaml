@@ -12,6 +12,10 @@ Parameters:
     Type: String
     Default: ''
     Description: Discord role id allowed to run /goat-reserves. Empty means anyone with Manage Events.
+  MemberRoleIds:
+    Type: String
+    Default: ''
+    Description: Comma-separated Discord role ids allowed to run /goat-iam (new-goat, pug and above). Empty means everyone.
   SiteUrl:
     Type: String
     Default: https://goatguild.gg
@@ -125,6 +129,7 @@ Resources:
           SITE_URL: !Ref SiteUrl
           DISCORD_PUBLIC_KEY: !Ref DiscordPublicKey
           OFFICER_ROLE_ID: !Ref OfficerRoleId
+          MEMBER_ROLE_IDS: !Ref MemberRoleIds
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3WritePolicy: { BucketName: !Ref PublicBucket }

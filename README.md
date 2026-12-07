@@ -19,6 +19,9 @@ goatguild.gg shows who reserved what at `/raid-team/reserves`. More features to 
 **Officers** (`/goat-officer`, `/goat-reserves`). Discord shows these to members with Manage Events; set
 `OFFICER_ROLE_ID` to limit them to a role.
 
+**Linking** (`/goat-iam`) is limited to the roles in `MEMBER_ROLE_IDS` (comma-separated role ids: new-goat,
+pug and every rank above them). Officers can always link. Left empty, anyone in the server can link.
+
 | Command | What it does |
 |---|---|
 | `/goat-reserves open <raid> <night> <limit>` | Start taking reserves. `night` is Eastern time: `2026-12-10 8pm`. Announced in the channel. |
@@ -56,6 +59,7 @@ One-time steps, in order.
    gh variable set DISCORD_APP_ID -R ZAlfonse/goatbot --body <application id>
    gh variable set DISCORD_GUILD_ID -R ZAlfonse/goatbot --body <server id>   # Developer Mode > right-click server > Copy Server ID
    gh variable set OFFICER_ROLE_ID -R ZAlfonse/goatbot --body <role id>      # optional
+   gh variable set MEMBER_ROLE_IDS -R ZAlfonse/goatbot --body <id>,<id>,...  # optional: who can /goat-iam
    ```
 4. **Deploy**: re-run the latest Deploy workflow (`gh workflow run deploy.yml -R ZAlfonse/goatbot`) or push
    to main. Until the AWS secrets and `DISCORD_PUBLIC_KEY` exist, the workflow runs the tests and stops

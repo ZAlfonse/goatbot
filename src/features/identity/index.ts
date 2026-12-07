@@ -2,7 +2,7 @@
 // rosterMember and characterChoices from here rather than reading the store themselves.
 import { OptionType, choices, privateReply, userOf, type Choice, type CommandInput, type Interaction } from '../../core/discord.ts';
 import { UserError, type Feature } from '../../core/feature.ts';
-import { OFFICER_PERMISSIONS, isOfficer } from '../../core/permissions.ts';
+import { OFFICER_PERMISSIONS, isMember, isOfficer } from '../../core/permissions.ts';
 import type { Context } from '../../context.ts';
 
 export const characterOption = (description: string) => ({
@@ -83,7 +83,13 @@ export const identity: Feature = {
   async command(i, cmd, ctx) {
     const user = userOf(i);
     if (!user) return privateReply('Run this in the guild server.');
-    if (cmd.command === 'goat-iam') return iam(cmd, user.id, ctx);
+    if (cmd.command === 'goat-iam') {
+      // Linking is what lets someone reserve, or drop reserves, as a character. Only guild members get to.
+      if (!isMember(i, ctx.memberRoleIds, ctx.officerRoleId)) {
+        return privateReply('Linking a character needs a guild member role. Ask an officer.');
+      }
+      return iam(cmd, user.id, ctx);
+    }
     if (cmd.command === 'goat-officer') {
       if (!isOfficer(i, ctx.officerRoleId)) return privateReply('That one is for officers.');
       if (cmd.sub === 'link') return officerLink(i, cmd, ctx);
