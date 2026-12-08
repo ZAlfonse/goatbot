@@ -194,11 +194,13 @@ Resources:
       Topics: [!Ref AlertsTopic]
       PolicyDocument:
         Statement:
-          - Effect: Allow
+          - Sid: ThisAccount
+            Effect: Allow
             Principal: { AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root' }
             Action: sns:Publish
             Resource: !Ref AlertsTopic
-          - Effect: Allow
+          - Sid: AlarmsAndBudget
+            Effect: Allow
             Principal: { Service: [cloudwatch.amazonaws.com, budgets.amazonaws.com] }
             Action: sns:Publish
             Resource: !Ref AlertsTopic
@@ -211,11 +213,13 @@ Resources:
       Topics: [!Ref KillSwitchTopic]
       PolicyDocument:
         Statement:
-          - Effect: Allow
+          - Sid: ThisAccount
+            Effect: Allow
             Principal: { AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root' }
             Action: sns:Publish
             Resource: !Ref KillSwitchTopic
-          - Effect: Allow
+          - Sid: AlarmsAndBudget
+            Effect: Allow
             Principal: { Service: [cloudwatch.amazonaws.com, budgets.amazonaws.com] }
             Action: sns:Publish
             Resource: !Ref KillSwitchTopic
