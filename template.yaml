@@ -296,9 +296,9 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref KillSwitchTopic, !Ref AlertsTopic]
 
-  # Counts what's tagged project=goatbot (samconfig.toml tags the stack; CloudFormation passes it on). The tag
-  # must be active as a cost allocation tag in Billing, or this budget sees $0. Billing data lags by hours,
-  # so the alarms above are the fast guard and this is the backstop.
+  # Counts what this stack made (AWS's own stack-name tag) or what's tagged project=goatbot (samconfig.toml
+  # tags the stack; CloudFormation passes it on). Each counts only once it's active as a cost allocation tag
+  # in Billing. Billing data lags by hours, so the alarms above are the fast guard and this is the backstop.
   MonthlyBudget:
     Type: AWS::Budgets::Budget
     Properties:
@@ -308,7 +308,7 @@ Resources:
         TimeUnit: MONTHLY
         BudgetLimit: { Amount: !FindInMap [Limits, Bot, MonthlyBudgetUsd], Unit: USD }
         CostFilters:
-          TagKeyValue: ['user:project$goatbot']
+          TagKeyValue: ['user:project$goatbot', 'aws:cloudformation:stack-name$goatbot']
       NotificationsWithSubscribers:
         - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 25, ThresholdType: PERCENTAGE }
           Subscribers: [{ SubscriptionType: SNS, Address: !Ref AlertsTopic }]

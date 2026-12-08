@@ -86,10 +86,11 @@ when every one is turned away. The limits are in `template.yaml` (`Mappings: Lim
 - **Concurrency 10.** The bot can't take over the account's Lambda pool.
 - **Flood alarms.** More than 5,000 bot invocations, or 5,000 CloudFront requests, in 5 minutes trips the
   kill switch. Normal use is a few hundred a day.
-- **Monthly budget of $100** over everything tagged `project=goatbot`. Emails at 25% and 50% and on a
-  forecast over 100%. At 80% it trips the kill switch. Billing data lags by hours, so the alarms are the
-  fast guard and the budget is the backstop. It only counts once `project` is active as a cost allocation
-  tag (Billing > Cost allocation tags).
+- **Monthly budget of $100** over everything the `goatbot` stack made or tagged `project=goatbot`. Emails
+  at 25% and 50% and on a forecast over 100%. At 80% it trips the kill switch. Billing data lags by hours,
+  so the alarms are the fast guard and the budget is the backstop. A tag only counts once it's active as a
+  cost allocation tag (Billing > Cost allocation tags): `aws:cloudformation:stack-name` is, and `project`
+  can be once Billing has seen it.
 - **The kill switch** sets the bot's concurrency to 0 (Discord gets no answer) and disables the
   distribution (the site stops showing reserves), then emails `ALERT_EMAIL`. The first email after a deploy
   that adds or changes `ALERT_EMAIL` asks to confirm the subscription.
