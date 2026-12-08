@@ -23,6 +23,29 @@ Parameters:
     Type: String
     Default: https://goatguild.gg
     Description: Origin allowed to fetch reserves.json from the browser.
+  GuildId:
+    Type: String
+    Default: ''
+    Description: The Discord server GoatBot answers in. Empty answers anywhere.
+  AlertEmail:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Where budget and kill switch alerts go. Set from a GitHub secret so it stays out of public logs.
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
+
+Mappings:
+  # Cost limits: README > Cost limits. Normal use is around 100 interactions and a few hundred CloudFront
+  # requests a day. Running just under both alarms for a whole month would cost about $55; the budget is the
+  # backstop at $80 of $100.
+  Limits:
+    Bot:
+      Concurrency: 10
+      InvocationsPer5Min: 5000
+      CloudFrontRequestsPer5Min: 5000
+      MonthlyBudgetUsd: 100
 
 Globals:
   Function:
@@ -119,6 +142,8 @@ Resources:
       Description: Answers Discord slash commands for GoatBot
       CodeUri: dist/
       Handler: handler.handler
+      # Caps a flood's share of the account's Lambda pool. The kill switch sets it to 0.
+      ReservedConcurrentExecutions: !FindInMap [Limits, Bot, Concurrency]
       FunctionUrlConfig:
         AuthType: NONE # Discord can't sign AWS requests; every request is checked against DiscordPublicKey instead
       Environment:
@@ -130,6 +155,7 @@ Resources:
           DISCORD_PUBLIC_KEY: !Ref DiscordPublicKey
           OFFICER_ROLE_ID: !Ref OfficerRoleId
           MEMBER_ROLE_IDS: !Ref MemberRoleIds
+          GUILD_ID: !Ref GuildId
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3WritePolicy: { BucketName: !Ref PublicBucket }
@@ -140,6 +166,137 @@ Resources:
       LogGroupName: !Sub '/aws/lambda/${InteractionsFunction}'
       RetentionInDays: 30
 
+  # Cost limits. A flood alarm or the budget publishes to KillSwitchTopic; KillSwitchFunction turns the bot
+  # and the distribution off and emails AlertsTopic. Turning them back on is by hand: README > Cost limits.
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: goatbot-alerts
+
+  AlertsEmail:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  KillSwitchTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: goatbot-kill-switch
+
+  # A topic policy replaces the default one, so it names everyone who publishes: alarms and the budget.
+  AlarmPublishing:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref AlertsTopic, !Ref KillSwitchTopic]
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root' }
+            Action: sns:Publish
+            Resource: [!Ref AlertsTopic, !Ref KillSwitchTopic]
+          - Effect: Allow
+            Principal: { Service: [cloudwatch.amazonaws.com, budgets.amazonaws.com] }
+            Action: sns:Publish
+            Resource: [!Ref AlertsTopic, !Ref KillSwitchTopic]
+            Condition:
+              StringEquals: { aws:SourceAccount: !Ref AWS::AccountId }
+
+  KillSwitchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Turns GoatBot off when an alarm or the budget says it costs too much
+      CodeUri: dist/
+      Handler: killswitch.handler
+      Timeout: 30
+      Environment:
+        Variables:
+          BOT_FUNCTION: !Ref InteractionsFunction
+          DISTRIBUTION_ID: !Ref Distribution
+          ALERTS_TOPIC: !Ref AlertsTopic
+          NORMAL_CONCURRENCY: !FindInMap [Limits, Bot, Concurrency]
+      Events:
+        Trip:
+          Type: SNS
+          Properties:
+            Topic: !Ref KillSwitchTopic
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: lambda:PutFunctionConcurrency
+              Resource: !GetAtt InteractionsFunction.Arn
+            - Effect: Allow
+              Action: [cloudfront:GetDistributionConfig, cloudfront:UpdateDistribution]
+              Resource: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref AlertsTopic
+
+  KillSwitchLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${KillSwitchFunction}'
+      RetentionInDays: 90
+
+  LambdaFloodAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: goatbot-lambda-flood
+      AlarmDescription: The bot is being called far more than the guild uses it. Trips the kill switch.
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions: [{ Name: FunctionName, Value: !Ref InteractionsFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: !FindInMap [Limits, Bot, InvocationsPer5Min]
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref KillSwitchTopic, !Ref AlertsTopic]
+
+  CloudFrontFloodAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: goatbot-cloudfront-flood
+      AlarmDescription: reserves.json is being fetched far more than the site's visitors do. Trips the kill switch.
+      Namespace: AWS/CloudFront
+      MetricName: Requests
+      Dimensions:
+        - { Name: DistributionId, Value: !Ref Distribution }
+        - { Name: Region, Value: Global }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: !FindInMap [Limits, Bot, CloudFrontRequestsPer5Min]
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref KillSwitchTopic, !Ref AlertsTopic]
+
+  # Counts what's tagged project=goatbot (samconfig.toml tags the stack; CloudFormation passes it on). The tag
+  # must be active as a cost allocation tag in Billing, or this budget sees $0. Billing data lags by hours,
+  # so the alarms above are the fast guard and this is the backstop.
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: goatbot-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !FindInMap [Limits, Bot, MonthlyBudgetUsd], Unit: USD }
+        CostFilters:
+          TagKeyValue: ['user:project$goatbot']
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 25, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref AlertsTopic }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref AlertsTopic }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref AlertsTopic }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref KillSwitchTopic }]
+
 Outputs:
   InteractionsEndpointUrl:
     Description: Paste into the Discord application's Interactions Endpoint URL
@@ -149,3 +306,6 @@ Outputs:
     Value: !Sub 'https://${Distribution.DomainName}/reserves.json'
   TableName:
     Value: !Ref Table
+  KillSwitchFunctionName:
+    Description: Invoke with {"action":"restore"} to turn GoatBot back on after the kill switch trips
+    Value: !Ref KillSwitchFunction

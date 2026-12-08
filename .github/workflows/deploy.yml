@@ -50,20 +50,27 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
+      # ALERT_EMAIL is a secret, not a variable: this repo's run logs are public and secrets are masked in them.
       - name: Deploy stack
         if: steps.config.outputs.ready == 'true'
+        env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
           sam deploy \
             --parameter-overrides \
               DiscordPublicKey=${{ vars.DISCORD_PUBLIC_KEY }} \
               OfficerRoleId=${{ vars.OFFICER_ROLE_ID }} \
-              "MemberRoleIds=${{ vars.MEMBER_ROLE_IDS }}"
+              "MemberRoleIds=${{ vars.MEMBER_ROLE_IDS }}" \
+              GuildId=${{ vars.DISCORD_GUILD_ID }} \
+              "AlertEmail=$ALERT_EMAIL"
 
-      - name: Show endpoints
+      # Not the Function URL: the run summary is public, and a public endpoint URL is an invitation to flood it.
+      # Get it with: aws cloudformation describe-stacks --stack-name goatbot --query "Stacks[0].Outputs"
+      - name: Show the reserves URL
         if: steps.config.outputs.ready == 'true'
         run: |
           aws cloudformation describe-stacks --stack-name goatbot \
-            --query "Stacks[0].Outputs[].[OutputKey,OutputValue]" --output text | tee -a "$GITHUB_STEP_SUMMARY"
+            --query "Stacks[0].Outputs[?OutputKey=='ReservesUrl'].[OutputKey,OutputValue]" --output text | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Idempotent: re-sends every feature's command definitions.
       - name: Register slash commands

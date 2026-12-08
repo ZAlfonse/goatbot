@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "esbuild src/handler.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/handler.mjs --external:@aws-sdk/* --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
+    "build": "esbuild src/handler.ts src/killswitch.ts --bundle --platform=node --target=node22 --format=esm --outdir=dist --out-extension:.js=.mjs --external:@aws-sdk/* --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "register": "node --experimental-strip-types scripts/register-commands.ts"
@@ -20,8 +20,11 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@aws-sdk/client-cloudfront": "^3.1186.0",
     "@aws-sdk/client-dynamodb": "^3.1185.0",
+    "@aws-sdk/client-lambda": "^3.1186.0",
     "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/client-sns": "^3.1186.0",
     "@aws-sdk/lib-dynamodb": "^3.1185.0"
   }
 }

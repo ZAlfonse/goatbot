@@ -1,6 +1,6 @@
 // Lambda entry point behind a Function URL. Discord POSTs every interaction here and expects an answer
 // within 3 seconds.
-import type { Interaction } from './core/discord.ts';
+import { InteractionType, choices, privateReply, type Interaction } from './core/discord.ts';
 import { verifyDiscordRequest } from './core/verify.ts';
 import { makeRouter } from './core/router.ts';
 import { openTable } from './core/table.ts';
@@ -57,15 +57,32 @@ const json = (statusCode: number, body: unknown): FunctionUrlResult => ({
 
 // Lambda passes (event, context): keep the testable version separate so Lambda's context never lands
 // where ours is expected.
-export const handler = (event: FunctionUrlEvent) => handle(event, productionContext, process.env.DISCORD_PUBLIC_KEY);
+export const handler = (event: FunctionUrlEvent) =>
+  handle(event, productionContext, process.env.DISCORD_PUBLIC_KEY, { guildId: process.env.GUILD_ID || null });
 
-export async function handle(event: FunctionUrlEvent, getContext: () => Context, publicKey: string | undefined): Promise<FunctionUrlResult> {
+// Discord signs a timestamp with each request. Anything older than this is a replay, not Discord.
+const MAX_SIGNATURE_AGE_S = 5 * 60;
+
+interface HandleOptions {
+  /** The one Discord server GoatBot answers in. Null answers anywhere. */
+  guildId?: string | null;
+  now?: () => number;
+}
+
+export async function handle(
+  event: FunctionUrlEvent,
+  getContext: () => Context,
+  publicKey: string | undefined,
+  { guildId = null, now = Date.now }: HandleOptions = {},
+): Promise<FunctionUrlResult> {
   if (event.requestContext?.http?.method && event.requestContext.http.method !== 'POST') {
     return json(405, { error: 'POST only' });
   }
   const raw = event.isBase64Encoded ? Buffer.from(event.body ?? '', 'base64').toString('utf8') : event.body ?? '';
   const h = event.headers ?? {};
-  if (!publicKey || !verifyDiscordRequest(publicKey, h['x-signature-ed25519'], h['x-signature-timestamp'], raw)) {
+  const timestamp = h['x-signature-timestamp'];
+  const fresh = Math.abs(now() / 1000 - Number(timestamp)) <= MAX_SIGNATURE_AGE_S;
+  if (!publicKey || !fresh || !verifyDiscordRequest(publicKey, h['x-signature-ed25519'], timestamp, raw)) {
     return json(401, { error: 'Bad request signature' });
   }
 
@@ -74,6 +91,10 @@ export async function handle(event: FunctionUrlEvent, getContext: () => Context,
     interaction = JSON.parse(raw) as Interaction;
   } catch {
     return json(400, { error: 'Bad JSON' });
+  }
+  if (guildId && interaction.type !== InteractionType.Ping && interaction.guild_id !== guildId) {
+    if (interaction.type === InteractionType.Autocomplete) return json(200, choices([]));
+    return json(200, privateReply('GoatBot only answers in the Goat Guild server.'));
   }
   try {
     return json(200, await route(interaction, getContext()));

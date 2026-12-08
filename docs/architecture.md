@@ -82,6 +82,11 @@ reserves locked). Never ping anyone. Copy follows the voice in CLAUDE.md.
 
 **Discord user ids** stay in DynamoDB. They never go into public files.
 
+**Cost.** GoatBot stays under $100 a month (README > Cost limits). A new resource that bills per request
+or per hour gets an alarm on the kill switch topic, or the kill switch learns to turn it off. Stack tags
+reach it automatically, so the budget counts it. A scheduled job or a second function needs its own
+reserved concurrency.
+
 ## When a feature outgrows this
 
 These aren't built yet. This is where each would go.

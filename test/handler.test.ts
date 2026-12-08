@@ -7,7 +7,7 @@ import { makeDeps } from './helpers.ts';
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const publicHex = (publicKey.export({ format: 'der', type: 'spki' }) as Buffer).subarray(12).toString('hex');
 
-function signed(body: string, timestamp = '1765000000') {
+function signed(body: string, timestamp = String(Math.floor(Date.now() / 1000))) {
   const signature = sign(null, Buffer.from(timestamp + body), privateKey).toString('hex');
   return { body, headers: { 'x-signature-ed25519': signature, 'x-signature-timestamp': timestamp }, requestContext: { http: { method: 'POST' } } };
 }
@@ -26,6 +26,22 @@ describe('the Lambda handler', () => {
     expect((await handle({ ...good, body: '{"type":2}' }, deps, publicHex)).statusCode).toBe(401);
     expect((await handle({ body: '{"type":1}', headers: {} }, deps, publicHex)).statusCode).toBe(401);
     expect((await handle(good, deps, undefined)).statusCode).toBe(401);
+  });
+
+  it('rejects signatures more than five minutes old', async () => {
+    const stale = signed('{"type":1}', String(Math.floor(Date.now() / 1000) - 301));
+    expect((await handle(stale, deps, publicHex)).statusCode).toBe(401);
+    const res = await handle(stale, deps, publicHex, { now: () => Date.now() - 300_000 });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('only answers commands from its own server', async () => {
+    const opts = { guildId: 'goat-guild' };
+    expect(JSON.parse((await handle(signed('{"type":1}'), deps, publicHex, opts)).body)).toEqual({ type: 1 });
+    const elsewhere = await handle(signed('{"type":2,"guild_id":"other","data":{"name":"goat-sr"}}'), deps, publicHex, opts);
+    expect(JSON.parse(elsewhere.body).data.content).toBe('GoatBot only answers in the Goat Guild server.');
+    const dm = await handle(signed('{"type":4,"data":{"name":"goat-sr"}}'), deps, publicHex, opts);
+    expect(JSON.parse(dm.body)).toEqual({ type: 8, data: { choices: [] } });
   });
 
   it('reads base64 bodies', async () => {

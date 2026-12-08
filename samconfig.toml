@@ -7,3 +7,5 @@ capabilities = "CAPABILITY_IAM"
 resolve_s3 = true
 confirm_changeset = false
 fail_on_empty_changeset = false
+# Every resource that takes tags gets project=goatbot; the monthly budget counts by it.
+tags = "project=goatbot"
