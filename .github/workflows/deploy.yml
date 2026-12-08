@@ -56,13 +56,15 @@ jobs:
         env:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
-          sam deploy \
-            --parameter-overrides \
-              DiscordPublicKey=${{ vars.DISCORD_PUBLIC_KEY }} \
-              OfficerRoleId=${{ vars.OFFICER_ROLE_ID }} \
-              "MemberRoleIds=${{ vars.MEMBER_ROLE_IDS }}" \
-              GuildId=${{ vars.DISCORD_GUILD_ID }} \
-              "AlertEmail=$ALERT_EMAIL"
+          params=(
+            DiscordPublicKey=${{ vars.DISCORD_PUBLIC_KEY }}
+            OfficerRoleId=${{ vars.OFFICER_ROLE_ID }}
+            "MemberRoleIds=${{ vars.MEMBER_ROLE_IDS }}"
+            GuildId=${{ vars.DISCORD_GUILD_ID }}
+          )
+          # SAM rejects an empty override; without the secret the alerts topic just has no email on it.
+          if [ -n "$ALERT_EMAIL" ]; then params+=("AlertEmail=$ALERT_EMAIL"); fi
+          sam deploy --parameter-overrides "${params[@]}"
 
       # Not the Function URL: the run summary is public, and a public endpoint URL is an invitation to flood it.
       # Get it with: aws cloudformation describe-stacks --stack-name goatbot --query "Stacks[0].Outputs"
