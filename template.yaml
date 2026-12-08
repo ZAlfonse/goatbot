@@ -187,20 +187,38 @@ Resources:
       TopicName: goatbot-kill-switch
 
   # A topic policy replaces the default one, so it names everyone who publishes: alarms and the budget.
-  AlarmPublishing:
+  # SNS wants one policy per topic.
+  AlertsPublishing:
     Type: AWS::SNS::TopicPolicy
     Properties:
-      Topics: [!Ref AlertsTopic, !Ref KillSwitchTopic]
+      Topics: [!Ref AlertsTopic]
       PolicyDocument:
         Statement:
           - Effect: Allow
             Principal: { AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root' }
             Action: sns:Publish
-            Resource: [!Ref AlertsTopic, !Ref KillSwitchTopic]
+            Resource: !Ref AlertsTopic
           - Effect: Allow
             Principal: { Service: [cloudwatch.amazonaws.com, budgets.amazonaws.com] }
             Action: sns:Publish
-            Resource: [!Ref AlertsTopic, !Ref KillSwitchTopic]
+            Resource: !Ref AlertsTopic
+            Condition:
+              StringEquals: { aws:SourceAccount: !Ref AWS::AccountId }
+
+  KillSwitchPublishing:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref KillSwitchTopic]
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root' }
+            Action: sns:Publish
+            Resource: !Ref KillSwitchTopic
+          - Effect: Allow
+            Principal: { Service: [cloudwatch.amazonaws.com, budgets.amazonaws.com] }
+            Action: sns:Publish
+            Resource: !Ref KillSwitchTopic
             Condition:
               StringEquals: { aws:SourceAccount: !Ref AWS::AccountId }
 
